@@ -1,0 +1,23 @@
+name: Release verified Trial 4.35
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-435.yml']
+permissions:
+  contents: write
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Transfer the verified Trial only
+        run: |
+          apk=MRIAtlas-Trial-4.35.apk
+          curl -fsSL --retry 3 "https://github.com/gregoryshapoval-byte/mri-atlas-app/releases/download/trial-4.35/$apk" -o "$apk"
+          echo "24f31c27b9bda3a7f290811e28b36183813c42356e7cc83b52fbe8ad96b8a2d1  $apk" | sha256sum -c -
+          gh release create trial-4.35 "$apk" --target "$GITHUB_SHA" --title "MRIAtlas Trial 4.35" --notes "Отправьте владельцу код из приложения. После одобрения нажмите «Проверить доступ». Активированная версия работает бессрочно без подключения к сети."
+          mkdir verify
+          curl -fsSL --retry 4 --retry-all-errors "https://github.com/$GH_REPO/releases/download/trial-4.35/$apk" -o "verify/$apk"
+          cmp "$apk" "verify/$apk"
