@@ -1,0 +1,34 @@
+name: MRIAtlas Trial · Разрешить устройство
+on:
+  workflow_dispatch:
+    inputs:
+      device:
+        description: Код устройства из Trial (без имени)
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  approve:
+    if: github.actor == github.repository_owner && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: trial
+      - name: Изменить только реестр
+        env:
+          DEVICE: ${{ inputs.device }}
+        run: |
+          git config user.name "MRIAtlas licenses"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            python3 trial/manage.py
+            git add trial/access.txt
+            git diff --cached --quiet && exit 0
+            git commit -m "MRIAtlas Trial · approve device"
+            git push origin HEAD:main && exit 0
+          done
+          exit 1

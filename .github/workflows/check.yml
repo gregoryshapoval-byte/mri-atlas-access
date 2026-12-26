@@ -1,0 +1,23 @@
+name: Check anonymous device registry
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 trial/test_manage.py
+          for n in {1..10}; do
+            if curl -fsS "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/trial/access.txt?check=$GITHUB_SHA-$n" -o "$RUNNER_TEMP/access.txt" && cmp trial/access.txt "$RUNNER_TEMP/access.txt"; then
+              echo "PASS: public registry matches approved source"
+              exit 0
+            fi
+            sleep 8
+          done
+          exit 1
